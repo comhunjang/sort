@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🃏 정렬 알고리즘 시뮬레이터</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#0f172a; --sub:#64748b; --line:#e2e8f0;
+    --accent:#3b82f6; --dark:#1d4ed8; --soft:#eff6ff;
+    --ch:120px; --cw:84px; --gap:14px; --sp:420ms;
+    --bubble:#3b82f6; --insert:#10b981; --quick:#8b5cf6;
+  }
+  html,body{height:100%}
+  body{
+    font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;
+    color:var(--ink);background:#f1f5f9;overflow:hidden;
+  }
+  .screen{display:none;height:100%}
+  .screen.show{display:flex;flex-direction:column}
+
+  /* ================= 메인 화면 ================= */
+  #menu{
+    align-items:center;justify-content:center;padding:24px 20px;
+    background:radial-gradient(800px 400px at 15% -10%,#dbeafe,transparent 60%),
+               radial-gradient(800px 400px at 85% -6%,#ede9fe,transparent 60%),#f8fafc;
+  }
+  #menu .inner{max-width:1000px;width:100%}
+  #menu header{text-align:center;margin-bottom:26px}
+  .badge{display:inline-block;background:#0f172a;color:#fff;font-size:12.5px;font-weight:700;
+         padding:5px 13px;border-radius:999px}
+  #menu h1{font-size:clamp(26px,4vw,38px);margin:14px 0 0;letter-spacing:-.02em}
+  #menu header p{color:var(--sub);font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .algo{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 20px 18px;
+        box-shadow:0 8px 22px rgba(15,23,42,.07);position:relative;overflow:hidden;
+        display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s;cursor:pointer}
+  .algo:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(15,23,42,.13)}
+  .algo::before{content:'';position:absolute;inset:0 0 auto 0;height:5px;background:var(--c)}
+  .algo .emoji{font-size:32px;margin-bottom:8px}
+  .algo h2{font-size:20px;margin-bottom:6px}
+  .algo .tag{font-size:12px;font-weight:800;color:var(--c);margin-bottom:12px}
+  .algo p{color:var(--sub);font-size:14px;line-height:1.65;flex:1;margin-bottom:16px}
+  .go{display:block;text-align:center;color:#fff;background:var(--c);font-weight:800;font-size:15px;
+      padding:11px;border-radius:10px;border:none;font-family:inherit;cursor:pointer}
+  .a-bubble{--c:var(--bubble)} .a-insert{--c:var(--insert)} .a-quick{--c:var(--quick)}
+  #menu footer{text-align:center;color:#94a3b8;font-size:12.5px;margin-top:22px;line-height:1.7}
+  kbd{background:#e2e8f0;border-radius:5px;padding:1px 6px;font-size:11.5px;font-weight:700;color:#334155}
+
+  /* ================= 시뮬레이터 ================= */
+  .topbar{flex:0 0 auto;background:linear-gradient(120deg,var(--dark),var(--accent));color:#fff;
+          padding:10px 16px;display:flex;align-items:center;gap:14px}
+  .home-btn{background:#fff;color:var(--dark);font-weight:800;font-size:14px;padding:9px 16px;
+            border-radius:999px;white-space:nowrap;border:none;cursor:pointer;font-family:inherit;
+            box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .home-btn:hover{background:#f8fafc}
+  .topbar h1{font-size:18px;white-space:nowrap}
+  .topbar .hint{font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .grow{flex:1}
+  .nav button{color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.55);
+              border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;margin-left:6px;
+              white-space:nowrap;cursor:pointer;font-family:inherit}
+  .nav button:hover{background:rgba(255,255,255,.18)}
+  .nav button.on{background:#fff;color:var(--dark);border-color:#fff}
+
+  .ctrlbar{flex:0 0 auto;background:#fff;border-bottom:1px solid var(--line);
+           padding:9px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .grp{display:flex;align-items:center;gap:6px}
+  .grp>label{font-size:12.5px;font-weight:800;color:var(--sub)}
+  .sep{width:1px;height:26px;background:var(--line)}
+  .suits button{width:34px;height:32px;font-size:16px;border:2px solid var(--line);background:#fff;
+                border-radius:8px;cursor:pointer;line-height:1}
+  .suits button.on{border-color:var(--accent);background:var(--soft)}
+  .suits button.red{color:#dc2626}
+  input[type=number]{width:58px;padding:6px 8px;border:2px solid var(--line);border-radius:8px;
+                     font-size:14px;font-weight:700;font-family:inherit}
+  input[type=text]{width:180px;padding:7px 10px;border:2px solid var(--line);border-radius:8px;
+                   font-size:14px;font-weight:700;font-family:inherit}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  input[type=text].bad{border-color:#ef4444;background:#fef2f2}
+  input[type=range]{width:110px;accent-color:var(--accent)}
+  .btn{border:none;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn-sm{padding:8px 11px;font-size:13px}
+  .btn-play{background:var(--accent);color:#fff}
+  .btn-pause,.btn-reset{background:#f1f5f9;color:#0f172a;border:1.5px solid var(--line)}
+  .btn-step{background:#0f172a;color:#fff}
+  .btn-new{background:#fff;color:var(--dark);border:2px solid var(--accent)}
+  .err{font-size:12.5px;font-weight:800;color:#ef4444}
+
+  .main{flex:1 1 auto;display:grid;grid-template-columns:1fr 300px;gap:12px;padding:12px;min-height:0}
+  .left{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .stage{flex:1 1 auto;background:linear-gradient(180deg,#ffffff,#f8fafc);
+         border:1px solid var(--line);border-radius:14px;
+         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+         overflow:hidden;padding:12px}
+
+  /* ---------- 카드 무대 : 카드가 실제로 자리를 옮긴다 ---------- */
+  .board{position:relative}
+  .board.two{padding-top:calc(var(--ch) + 30px)}   /* 삽입정렬 : 뽑아 든 카드 자리 */
+  .row{display:flex;gap:var(--gap)}
+  .row>div{width:var(--cw);text-align:center}
+  .marks{height:20px;font-size:12px;font-weight:800;color:#94a3b8}
+  .marks .fix{color:#059669} .marks .piv{color:#7c3aed} .marks .key{color:#ef4444}
+  .idxs{height:17px;font-size:11px;font-weight:800;color:#94a3b8}
+  .ptrs{height:18px;font-size:13px;font-weight:800}
+  .ptrs .l{color:#2563eb} .ptrs .r{color:#db2777}
+  .lane{position:relative;height:var(--ch)}
+  /* 원본과 동일 : 모든 자리에 점선 테두리를 항상 깔아 두어 카드가 떠난 자리가 '흔적'으로 남는다 */
+  .lane .slotbg{position:absolute;bottom:0;width:var(--cw);height:var(--ch);
+                border:2px dashed #94a3b8;border-radius:12px;z-index:1;
+                transition:border-color .2s, background-color .2s}
+  .lane .slotbg.on{border-color:#334155;background:#e2e8f0}
+
+  .pcard{
+    position:absolute;bottom:0;z-index:10;width:var(--cw);height:var(--ch);
+    background:#fff;border:3px solid #cbd5e1;border-radius:12px;
+    display:flex;flex-direction:column;justify-content:space-between;padding:5px 7px;
+    box-shadow:0 4px 10px rgba(15,23,42,.13);color:#1e293b;
+    transition:left var(--sp) cubic-bezier(.25,1,.5,1),
+               transform var(--sp) cubic-bezier(.25,1,.5,1),
+               background-color .2s, border-color .2s, box-shadow .2s, opacity .2s;
+  }
+  .pcard .cs{font-size:calc(var(--ch)*0.13);font-weight:800;line-height:1}
+  .pcard .cs.b{text-align:right}
+  .pcard .cv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+             font-size:calc(var(--ch)*0.34);font-weight:800;letter-spacing:-.02em}
+  .pcard.red{color:#ef4444;border-color:#fca5a5}
+  .pcard.dim{opacity:.32}
+
+  .pcard.cmp{transform:translate3d(0,-30px,0);border-color:#38bdf8;
+             box-shadow:0 0 25px rgba(186,230,253,.95),0 10px 20px rgba(56,189,248,.35)}
+  .pcard.swap{transform:translate3d(0,-40px,0) scale(1.08);border-color:#ef4444;
+              box-shadow:0 0 30px rgba(254,202,202,1),0 12px 22px rgba(239,68,68,.4);z-index:5}
+  .pcard.pivot{border-color:#8b5cf6;background:#f5f3ff}
+  .pcard.sorted{background:#d1fae5;border-color:#34d399;color:#059669}
+  .pcard.key{transform:translate3d(0,calc(-1*(var(--ch) + 26px)),0) scale(1.06);
+             border-color:#ef4444;background:#fff1f2;z-index:6;
+             box-shadow:0 0 30px rgba(254,202,202,1),0 14px 24px rgba(239,68,68,.35)}
+
+  .rowinfo{font-size:13px;font-weight:800;color:var(--dark);min-height:17px}
+  .legend{font-size:11.5px;font-weight:700;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .legend .p{color:#7c3aed} .legend .l{color:#2563eb} .legend .r{color:#db2777} .legend .f{color:#059669}
+
+  .status{flex:0 0 auto;background:#0f172a;color:#f8fafc;border-radius:12px;padding:12px 16px;
+          font-size:16px;font-weight:700;text-align:center}
+  .status.hide{display:none}
+
+  .finish{display:none;flex:0 0 auto;background:linear-gradient(120deg,#065f46,#10b981);color:#fff;
+          border-radius:12px;padding:10px 14px;align-items:center;justify-content:center;
+          gap:10px 14px;flex-wrap:wrap;animation:rise .3s ease}
+  .finish.show{display:flex}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .finish .res{font-size:15.5px;font-weight:800}
+  .finish .frow{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+  .finish button{font-weight:800;font-size:13.5px;padding:9px 15px;border-radius:999px;border:none;
+                 cursor:pointer;font-family:inherit;background:rgba(255,255,255,.9);color:#065f46}
+  .finish button:hover{background:#fff}
+  .finish button.p1{background:#0f172a;color:#fff}
+
+  .right{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .stats{display:grid;gap:6px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center}
+  .stat .lab{font-size:11px;color:var(--sub);font-weight:700}
+  .stat .val{font-size:19px;font-weight:800;color:var(--dark);line-height:1.25}
+  .rec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;
+       display:flex;flex-direction:column;min-height:0;flex:1}
+  .rec h3{font-size:13.5px;color:var(--sub);margin-bottom:8px}
+  .tbl-box{flex:1;overflow-y:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}
+  th{background:#f8fafc;position:sticky;top:0;font-size:11px;color:var(--sub);line-height:1.3}
+  td.arr{font-family:'D2Coding',Consolas,monospace;font-weight:700;font-size:12px}
+  td.arr .fixed{color:#059669}
+  tbody tr.new{animation:flash .8s ease}
+  @keyframes flash{from{background:#fef3c7}to{background:transparent}}
+  .empty{color:#94a3b8;font-size:12.5px;padding:16px 4px}
+
+  @media(max-width:900px){
+    html,body{height:auto;overflow:auto}
+    .screen.show{height:auto;min-height:100%}
+    .grid{grid-template-columns:1fr}
+    .main{grid-template-columns:1fr}
+    .rec{max-height:280px}
+    input[type=text]{width:150px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 메인 화면 ================= -->
+<div class="screen show" id="menu">
+  <div class="inner">
+    <header>
+      <span class="badge">고등학교 · 3. 알고리즘과 프로그래밍</span>
+      <h1>🃏 정렬 알고리즘 시뮬레이터</h1>
+    </header>
+
+    <div class="grid">
+      <section class="algo a-bubble" data-go="bubble">
+        <div class="emoji">🫧</div>
+        <h2>버블 정렬</h2>
+        <div class="tag">인접 비교 · 교환</div>
+        <p>이웃한 두 장을 비교해 순서가 어긋나면 자리를 바꿉니다. 큰 수가 거품처럼 뒤로 떠오릅니다.</p>
+        <button class="go">시작하기 →</button>
+      </section>
+
+      <section class="algo a-insert" data-go="insertion">
+        <div class="emoji">📥</div>
+        <h2>삽입 정렬</h2>
+        <div class="tag">뽑기 · 밀기 · 넣기</div>
+        <p>카드를 한 장 뽑아, 이미 정렬된 앞부분의 알맞은 자리에 끼워 넣습니다.</p>
+        <button class="go">시작하기 →</button>
+      </section>
+
+      <section class="algo a-quick" data-go="quick">
+        <div class="emoji">⚡</div>
+        <h2>퀵 정렬</h2>
+        <div class="tag">기준 · 분할 정복</div>
+        <p>기준(pivot)을 정하고 L·R이 교차할 때까지 작은 값과 큰 값을 갈라놓습니다.</p>
+        <button class="go">시작하기 →</button>
+      </section>
+    </div>
+
+    <footer>
+      <kbd>Space</kbd> 시작·정지 &nbsp; <kbd>→</kbd> 한 단계 &nbsp; <kbd>R</kbd> 초기화 &nbsp;
+      <kbd>N</kbd> 새 카드 &nbsp; <kbd>Esc</kbd> 메인으로<br>
+
+      <!-- ▼ 하단 표기 : 필요하면 아래 한 줄만 고치세요 ▼ -->
+      정렬 알고리즘 시뮬레이터 · © 2026 dayul_highschool · comhunjang
+    </footer>
+  </div>
+</div>
+
+<!-- ================= 시뮬레이터 ================= -->
+<div class="screen" id="sim">
+  <div class="topbar">
+    <button class="home-btn" id="bHome">← 메인으로</button>
+    <h1 id="simTitle"></h1>
+    <div class="hint" id="simHint"></div>
+    <div class="grow"></div>
+    <div class="nav" id="nav"></div>
+  </div>
+
+  <div class="ctrlbar">
+    <div class="grp suits" id="suits">
+      <button data-s="♠" class="on">♠</button>
+      <button data-s="♥" class="red">♥</button>
+      <button data-s="♣">♣</button>
+      <button data-s="◆" class="red">◆</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <label>숫자 직접 입력 (2~10)</label>
+      <input type="text" id="manual" placeholder="예: 5, 3, 9, 2, 7" title="2~10 사이의 숫자를 쉼표나 공백으로 구분해 입력">
+      <button class="btn btn-sm btn-new" id="bApply">적용</button>
+    </div>
+    <div class="grp"><label>무작위</label>
+      <input type="number" id="cnt" value="5" min="2" max="9">
+      <button class="btn btn-sm btn-new" id="bNew">🎴 뽑기</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp"><label>속도</label><input type="range" id="spd" min="200" max="2400" step="200" value="1200">
+      <span id="spdLab" style="font-size:12.5px;font-weight:800;color:var(--sub);width:50px">1200ms</span></div>
+    <div class="grp" style="gap:6px;margin-left:auto">
+      <button class="btn btn-play"  id="bPlay">▶ 시작</button>
+      <button class="btn btn-pause" id="bPause" disabled>⏸</button>
+      <button class="btn btn-step"  id="bStep">⏭ 한 단계</button>
+      <button class="btn btn-reset" id="bReset">↺</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="stage" id="stage">
+        <div class="rowinfo" id="preRow"></div>
+        <div class="board" id="board"></div>
+        <div id="postRow"></div>
+      </div>
+      <div class="status" id="status">시작 버튼을 누르세요</div>
+      <div class="finish" id="finish">
+        <span class="res" id="finishMsg"></span>
+        <span class="frow" id="finishRow"></span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="stats" id="stats"></div>
+      <div class="rec">
+        <h3 id="recTitle">📊 진행 기록</h3>
+        <div class="tbl-box">
+          <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =======================================================================
+   공통
+   ======================================================================= */
+const MINV=2, MAXV=10;                 // 문자 카드(A,J,Q,K) 제외 : 2~10 숫자만
+const rank=v=>String(v);
+const $=id=>document.getElementById(id);
+const BASE=n=>({hi:[],fixed:[],sortedTo:0,hole:-1,keyId:null,pivot:-1,L:-1,R:-1,
+                left:0,right:n-1,swap:false,part:0,msg:"",row:null,done:false});
+const arrTxt=(a,fx)=>a.map((v,i)=>fx&&fx.has(i)?`<span class="fixed">${rank(v)}</span>`:rank(v)).join(" ");
+
+/* =======================================================================
+   알고리즘 : 단계(step) 목록을 미리 만들어 둔다
+   각 step 은 arr(값) 과 ids(그 자리에 놓인 카드의 고유번호) 를 함께 가진다
+   → ids 덕분에 카드가 화면에서 실제로 자리를 옮기며 움직인다
+   ======================================================================= */
+const ALGOS={
+
+/* ---------------------------- 버블 정렬 ---------------------------- */
+bubble:{
+  emoji:"🫧", name:"버블 정렬", hint:"인접한 두 장을 비교 → 큰 수가 뒤로",
+  accent:"#3b82f6", dark:"#1d4ed8", soft:"#eff6ff",
+  stats:[["비교","cmp"],["교환","sec"],["단계","step"]],
+  cols:["진행 단계","배열 데이터 상태","비교<br>(누적)","교환<br>(누적)"], recTitle:"📊 회전별 진행 기록",
+  rows:1, ptrRow:false,
+  build(src){
+    const a=[...src],n=a.length,ids=a.map((_,i)=>i),st=[],fixed=new Set();
+    let cmp=0,sec=0;
+    const snap=(o={})=>st.push(Object.assign(BASE(n),{arr:[...a],ids:[...ids],cmp,sec,fixed:[...fixed]},o));
+    snap({msg:`카드 ${n}장 준비 완료`});
+    for(let i=0;i<n-1;i++){
+      for(let j=0;j<n-1-i;j++){
+        cmp++;
+        const L=a[j],R=a[j+1];
+        if(L>R){
+          snap({hi:[j,j+1],msg:`${rank(L)} 와 ${rank(R)} 비교 → 앞이 더 크므로 교환합니다`});
+          [a[j],a[j+1]]=[a[j+1],a[j]]; [ids[j],ids[j+1]]=[ids[j+1],ids[j]]; sec++;
+          snap({hi:[j,j+1],swap:true,msg:`${rank(L)} 와 ${rank(R)} 가 자리를 바꿉니다`});
+        }else{
+          snap({hi:[j,j+1],msg:`${rank(L)} 와 ${rank(R)} 비교 → 순서가 맞으므로 그대로 둡니다`});
+        }
+      }
+      fixed.add(n-1-i);
+      snap({fixed:[...fixed],msg:`${i+1}회전 끝 — 맨 뒤 ${rank(a[n-1-i])} 자리 확정`,
+            row:[`<b>${i+1}회전</b>`,`ARR::${arrTxt(a,new Set(fixed))}`,cmp,sec]});
+    }
+    fixed.add(0);
+    snap({fixed:[...fixed],done:true,msg:`정렬 완료! 비교 ${cmp}회 · 교환 ${sec}회`});
+    return st;
+  },
+  pre:()=>"", post:()=>"",
+  classify(s,i){
+    const fx=new Set(s.fixed); let cls="",mark="",mc="";
+    if(fx.has(i)){cls="sorted";mark="확정";mc="fix";}
+    if(s.hi.includes(i)){cls=s.swap?"swap":"cmp";}
+    return {cls,mark,mc,ptr:"",dim:false};
+  },
+  finish:s=>`비교 ${s.cmp}회 · 교환 ${s.sec}회 · 결과 [ ${s.arr.map(rank).join(", ")} ]`
+},
+
+/* ---------------------------- 삽입 정렬 ---------------------------- */
+insertion:{
+  emoji:"📥", name:"삽입 정렬", hint:"카드를 뽑아 알맞은 자리에 끼워 넣기",
+  accent:"#10b981", dark:"#047857", soft:"#ecfdf5",
+  stats:[["비교","cmp"],["이동","sec"],["단계","step"]],
+  cols:["진행 단계","배열 데이터 상태","비교<br>(누적)","이동<br>(누적)"], recTitle:"📊 단계별 진행 기록",
+  rows:2, ptrRow:false,
+  build(src){
+    const a=[...src],n=a.length,ids=a.map((_,i)=>i),st=[];
+    let cmp=0,sec=0;
+    const snap=(o={})=>st.push(Object.assign(BASE(n),{arr:[...a],ids:[...ids],cmp,sec},o));
+    snap({msg:`카드 ${n}장 준비 완료 — 맨 앞 1장은 정렬된 것으로 봅니다`});
+    for(let i=1;i<n;i++){
+      const key=a[i], keyId=ids[i];
+      ids[i]=-1;
+      snap({hole:i,keyId,sortedTo:i,msg:`${rank(key)} 를 뽑아 듭니다`});
+      let j=i-1,hole=i;
+      while(j>=0){
+        cmp++;
+        if(a[j]>key){
+          snap({hi:[j],hole,keyId,sortedTo:i,msg:`${rank(a[j])} > ${rank(key)} → ${rank(a[j])} 를 오른쪽으로 밀어냅니다`});
+          a[hole]=a[j]; ids[hole]=ids[j]; ids[j]=-1; sec++; hole=j; j--;
+          snap({hole,keyId,sortedTo:i,msg:`${rank(a[hole+1])} 가 한 칸 오른쪽으로 이동했습니다`});
+        }else{
+          snap({hi:[j],hole,keyId,sortedTo:i,msg:`${rank(a[j])} ≤ ${rank(key)} → 여기가 ${rank(key)} 의 자리입니다`});
+          break;
+        }
+      }
+      a[hole]=key; ids[hole]=keyId;
+      const fx=new Set(); for(let k=0;k<=i;k++) fx.add(k);
+      snap({sortedTo:i+1,msg:`빈 자리에 ${rank(key)} 를 넣었습니다 — 앞 ${i+1}장 정렬 완료`,
+            row:[`<b>${i}단계</b>`,`ARR::${arrTxt(a,fx)}`,cmp,sec]});
+    }
+    snap({sortedTo:n,done:true,msg:`정렬 완료! 비교 ${cmp}회 · 이동 ${sec}회`});
+    return st;
+  },
+  pre:()=>"",
+  post:()=>`<div class="legend"><span class="f">■ 정렬된 구간</span><span>□ 아직 정렬 안 됨</span>
+            <span style="color:#ef4444">■ 뽑아 든 카드</span></div>`,
+  classify(s,i){
+    let cls="",mark="",mc="";
+    if(i<s.sortedTo){cls="sorted";mark="정렬됨";mc="fix";}
+    if(i===s.hole){mark="빈 자리";mc="key";}
+    if(s.hi.includes(i)){cls="cmp";}
+    return {cls,mark,mc,ptr:"",dim:false};
+  },
+  finish:s=>`비교 ${s.cmp}회 · 이동 ${s.sec}회 · 결과 [ ${s.arr.map(rank).join(", ")} ]`
+},
+
+/* ---------------------------- 퀵 정렬 ---------------------------- */
+quick:{
+  emoji:"⚡", name:"퀵 정렬", hint:"기준을 잡고 L·R이 교차할 때까지 가르기",
+  accent:"#8b5cf6", dark:"#6d28d9", soft:"#f5f3ff",
+  stats:[["비교","cmp"],["교환","sec"],["분할","part"],["단계","step"]],
+  cols:["분할","구간","기준","배열 데이터 상태","비교","교환"], recTitle:"📊 분할별 진행 기록",
+  rows:1, ptrRow:true,
+  build(src){
+    const a=[...src],n=a.length,ids=a.map((_,i)=>i),st=[],fixed=new Set();
+    let cmp=0,sec=0,part=0;
+    const snap=(o={})=>st.push(Object.assign(BASE(n),{arr:[...a],ids:[...ids],cmp,sec,part,fixed:[...fixed]},o));
+    snap({msg:`카드 ${n}장 준비 완료`});
+
+    function qs(left,right){
+      if(left>right) return;
+      if(left===right){
+        fixed.add(left);
+        snap({left,right,fixed:[...fixed],msg:`카드가 1장뿐 → ${rank(a[left])} 자리 확정`});
+        return;
+      }
+      part++;
+      const pv=a[left];
+      let L=left+1,R=right;
+      snap({left,right,pivot:left,L,R,part,msg:`구간 ${left}~${right} 의 기준(pivot)은 ${rank(pv)} 입니다`});
+
+      while(L<=R){
+        while(L<=right){
+          cmp++;
+          if(a[L]<=pv){
+            snap({left,right,pivot:left,L,R,hi:[L],msg:`${rank(a[L])} ≤ 기준 ${rank(pv)} → L을 오른쪽으로`});
+            L++;
+          }else{
+            snap({left,right,pivot:left,L,R,hi:[L],msg:`${rank(a[L])} > 기준 ${rank(pv)} → L 멈춤`});
+            break;
+          }
+        }
+        while(R>=left+1){
+          cmp++;
+          if(a[R]>pv){
+            snap({left,right,pivot:left,L,R,hi:[R],msg:`${rank(a[R])} > 기준 ${rank(pv)} → R을 왼쪽으로`});
+            R--;
+          }else{
+            snap({left,right,pivot:left,L,R,hi:[R],msg:`${rank(a[R])} ≤ 기준 ${rank(pv)} → R 멈춤`});
+            break;
+          }
+        }
+        if(L<R){
+          const x=a[L],y=a[R];
+          [a[L],a[R]]=[a[R],a[L]]; [ids[L],ids[R]]=[ids[R],ids[L]]; sec++;
+          snap({left,right,pivot:left,L,R,hi:[L,R],swap:true,msg:`${rank(x)} 와 ${rank(y)} 가 자리를 바꿉니다`});
+        }else{
+          snap({left,right,pivot:left,L,R,msg:`L과 R이 교차했습니다 → 가르기 끝`});
+        }
+      }
+
+      const pvv=a[left],rv=a[R];
+      [a[left],a[R]]=[a[R],a[left]]; [ids[left],ids[R]]=[ids[R],ids[left]]; sec++;
+      fixed.add(R);
+      snap({left,right,pivot:R,L,R,hi:[R],swap:true,fixed:[...fixed],
+            msg:`기준 ${rank(pvv)} 와 ${rank(rv)} 가 자리를 바꿔 ${rank(pvv)} 확정`,
+            row:[`<b>${part}</b>`,`${left}~${right}`,rank(pvv),
+                 `ARR::${arrTxt(a,new Set(fixed))}`,cmp,sec]});
+      snap({left,right,pivot:R,fixed:[...fixed],msg:`왼쪽 ${left}~${R-1} 과 오른쪽 ${R+1}~${right} 를 각각 정렬합니다`});
+
+      qs(left,R-1); qs(R+1,right);
+    }
+
+    qs(0,n-1);
+    for(let i=0;i<n;i++) fixed.add(i);
+    snap({done:true,fixed:[...fixed],msg:`정렬 완료! 분할 ${part}회 · 비교 ${cmp}회 · 교환 ${sec}회`});
+    return st;
+  },
+  pre:s=>s.done?"전체 정렬 완료":`현재 구간 : ${s.left} ~ ${s.right}`,
+  post:()=>`<div class="legend"><span class="p">■ 기준(pivot)</span><span class="l">L 왼쪽 포인터</span>
+            <span class="r">R 오른쪽 포인터</span><span class="f">■ 자리 확정</span></div>`,
+  classify(s,i){
+    const fx=new Set(s.fixed); let cls="",mark="",mc="";
+    if(fx.has(i)){cls="sorted";mark="확정";mc="fix";}
+    if(i===s.pivot&&!s.done){cls="pivot";mark="기준";mc="piv";}
+    if(s.hi.includes(i)){cls=s.swap?"swap":"cmp";}
+    const isL=(i===s.L),isR=(i===s.R);
+    const ptr=isL&&isR?`<span class="l">L</span><span class="r">R</span>`
+             :isL?`<span class="l">L</span>`:isR?`<span class="r">R</span>`:"";
+    return {cls,mark,mc,ptr,dim:(i<s.left||i>s.right)&&!fx.has(i)};
+  },
+  finish:s=>`분할 ${s.part}회 · 비교 ${s.cmp}회 · 교환 ${s.sec}회 · 결과 [ ${s.arr.map(rank).join(", ")} ]`
+}};
+
+/* =======================================================================
+   상태
+   ======================================================================= */
+let cur="bubble", suit="♠", deck=[], steps=[], idx=0, timer=null, playing=false,
+    logged=0, lastStep=null, gapPx=14;
+const speed=()=>+$("spd").value;
+
+/* ---------- 카드 만들기 ---------- */
+function makeRandom(n){
+  const pool=Array.from({length:MAXV-MINV+1},(_,i)=>i+MINV);
+  for(let i=pool.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[pool[i],pool[k]]=[pool[k],pool[i]];}
+  const d=pool.slice(0,Math.min(n,pool.length));
+  while(d.length<n) d.push(MINV+Math.floor(Math.random()*(MAXV-MINV+1)));
+  if(d.every((v,i)=>i===0||d[i-1]<=v)) [d[0],d[n-1]]=[d[n-1],d[0]];
+  return d;
+}
+function randomDeck(){
+  const n=Math.min(9,Math.max(2,+$("cnt").value||5)); $("cnt").value=n;
+  deck=makeRandom(n);
+  $("manual").value=deck.map(rank).join(", ");
+  showErr(""); reset();
+}
+function applyManual(){
+  const raw=$("manual").value.trim();
+  if(!raw){ showErr("숫자를 입력해 주세요"); return; }
+  const parts=raw.split(/[\s,]+/).filter(Boolean), vals=[];
+  for(const p of parts){
+    const v=Number(p);
+    if(!Number.isInteger(v)||v<MINV||v>MAXV){ showErr(`"${p}" → ${MINV}~${MAXV} 사이의 숫자만 가능합니다`); return; }
+    vals.push(v);
+  }
+  if(vals.length<2||vals.length>12){ showErr("카드는 2~12장으로 입력해 주세요"); return; }
+  deck=vals; $("cnt").value=Math.min(9,vals.length); showErr(""); reset();
+}
+function showErr(m){ $("err").textContent=m; $("manual").classList.toggle("bad",!!m); }
+
+/* ---------- 카드 크기 자동 맞춤 ---------- */
+function fitCards(){
+  const A=ALGOS[cur], stg=$("stage"), n=deck.length||5;
+  const w=stg.clientWidth-24, h=stg.clientHeight-24;
+  if(w<=0||h<=0) return;
+  gapPx = n>9 ? 10 : 14;
+  const byW=Math.floor((w-gapPx*(n-1))/n);
+  const labels = 20+17+(A.ptrRow?18:0)+26;                    // 마크·인덱스·포인터·안내줄
+  const free = h-labels;
+  const byH = A.rows===2 ? Math.floor((free-34)/2) : free-46; // 삽입정렬은 뽑은 카드 자리 확보
+  let ch=Math.min(185,Math.round(byW/0.70),byH);
+  ch=Math.max(56,ch);
+  const r=document.documentElement.style;
+  r.setProperty("--ch",ch+"px");
+  r.setProperty("--cw",Math.round(ch*0.70)+"px");
+  r.setProperty("--gap",gapPx+"px");
+}
+const cwPx=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cw"))||84;
+const slotX=i=>i*(cwPx()+gapPx);
+
+/* ---------- 무대 만들기 (카드 요소는 덱마다 한 번만 생성) ---------- */
+function buildBoard(){
+  const A=ALGOS[cur], n=deck.length;
+  const red=(suit==="♥"||suit==="◆");
+  const cells=k=>Array.from({length:n},(_,i)=>`<div id="${k}${i}"></div>`).join("");
+  $("board").className="board"+(A.rows===2?" two":"");
+  $("board").innerHTML=
+    `<div class="row marks">${cells("mk")}</div>
+     <div class="lane" id="lane">
+       ${Array.from({length:n},(_,i)=>`<div class="slotbg" id="sb${i}" style="left:${slotX(i)}px"></div>`).join("")}
+       ${deck.map((v,i)=>
+         `<div class="pcard ${red?'red':''}" id="pc${i}" style="left:${slotX(i)}px">
+            <div class="cs t">${suit}</div><div class="cv">${rank(v)}</div><div class="cs b">${suit}</div>
+          </div>`).join("")}
+     </div>
+     <div class="row idxs">${cells("ix")}</div>
+     ${A.ptrRow?`<div class="row ptrs">${cells("pt")}</div>`:""}`;
+  for(let i=0;i<n;i++) $("ix"+i).textContent=i;
+  $("lane").style.width=(n*cwPx()+(n-1)*gapPx)+"px";
+}
+
+/* ---------- 한 단계 그리기 ---------- */
+function render(s){
+  if(!s) return;
+  const A=ALGOS[cur], n=s.arr.length;
+  document.documentElement.style.setProperty("--sp",Math.min(700,Math.round(speed()*0.55))+"ms");
+  $("preRow").innerHTML=A.pre(s);
+  $("postRow").innerHTML=A.post(s);
+
+  const info=[];
+  for(let i=0;i<n;i++) info[i]=A.classify(s,i);
+
+  const red=(suit==="♥"||suit==="◆")?" red":"";
+  for(let slot=0;slot<n;slot++){
+    const id=s.ids[slot];
+    if(id<0) continue;
+    const el=$("pc"+id); if(!el) continue;
+    const c=info[slot];
+    el.style.left=slotX(slot)+"px";
+    el.className="pcard"+red+(c.cls?" "+c.cls:"")+(c.dim?" dim":"");
+  }
+  if(s.keyId!==null&&s.keyId!==undefined){
+    const el=$("pc"+s.keyId);
+    if(el){ el.style.left=slotX(s.hole)+"px"; el.className="pcard"+red+" key"; }
+  }
+  for(let i=0;i<n;i++){
+    const sb=$("sb"+i); if(sb) sb.className="slotbg"+(i===s.hole?" on":"");
+  }
+  for(let i=0;i<n;i++){
+    const mk=$("mk"+i); if(mk){ mk.textContent=info[i].mark; mk.className=info[i].mc; }
+    const pt=$("pt"+i); if(pt) pt.innerHTML=info[i].ptr;
+  }
+
+  A.stats.forEach(([lab,key],k)=>{
+    const el=$("stv"+k);
+    if(el) el.textContent = key==="step" ? `${idx+1}/${steps.length}` : s[key];
+  });
+  $("status").textContent=s.msg;
+  $("status").classList.toggle("hide",!!s.done);
+  if(s.row) addRow(s.row);
+  lastStep=s;
+  if(s.done){
+    if(!$("finish").classList.contains("show")){
+      $("finish").classList.add("show");
+      requestAnimationFrame(()=>{fitCards(); place(s);});
+    }
+    $("finishMsg").textContent="🎉 정렬 완료! "+A.finish(s);
+  }
+}
+/* 크기가 바뀐 뒤 위치만 다시 잡기 */
+function place(s){
+  if(!s) return;
+  const n=s.arr.length;
+  const lane=$("lane"); if(lane) lane.style.width=(n*cwPx()+(n-1)*gapPx)+"px";
+  for(let slot=0;slot<n;slot++){
+    const id=s.ids[slot]; if(id<0) continue;
+    const el=$("pc"+id); if(el) el.style.left=slotX(slot)+"px";
+  }
+  if(s.keyId!==null&&s.keyId!==undefined){
+    const el=$("pc"+s.keyId); if(el) el.style.left=slotX(s.hole)+"px";
+  }
+  for(let i=0;i<n;i++){
+    const sb=$("sb"+i); if(sb) sb.style.left=slotX(i)+"px";
+  }
+}
+
+function addRow(cells){
+  if(logged===0) $("tbody").innerHTML=""; logged++;
+  const tr=document.createElement("tr"); tr.className="new";
+  tr.innerHTML=cells.map(c=>{
+    const t=String(c);
+    return t.startsWith("ARR::")?`<td class="arr">${t.slice(5)}</td>`:`<td>${t}</td>`;
+  }).join("");
+  $("tbody").appendChild(tr); tr.scrollIntoView({block:"nearest"});
+}
+
+/* ---------- 진행 제어 ---------- */
+function step(){
+  if(idx>=steps.length-1){pause();return false;}
+  idx++; render(steps[idx]);
+  if(steps[idx].done){pause();return false;}
+  return true;
+}
+function play(){
+  if(idx>=steps.length-1) return;
+  playing=true; $("bPlay").disabled=true; $("bPause").disabled=false;
+  const tick=()=>{if(!playing)return; if(step()) timer=setTimeout(tick,speed());};
+  timer=setTimeout(tick,150);
+}
+function pause(){playing=false;clearTimeout(timer);$("bPlay").disabled=idx>=steps.length-1;$("bPause").disabled=true;}
+function reset(){
+  pause();
+  steps=ALGOS[cur].build(deck); idx=0; logged=0;
+  $("finish").classList.remove("show");
+  $("tbody").innerHTML=`<tr><td colspan="${ALGOS[cur].cols.length}" class="empty">시작하면 기록됩니다</td></tr>`;
+  $("bPlay").disabled=false;
+  fitCards(); buildBoard(); render(steps[0]);
+  $("status").textContent="시작 버튼을 누르세요";
+}
+
+/* ---------- 화면 전환 ---------- */
+function showMenu(){
+  pause(); $("sim").classList.remove("show"); $("menu").classList.add("show");
+  try{ if(location.hash) history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+}
+function openSim(key){
+  if(!ALGOS[key]) key="bubble";
+  cur=key; const A=ALGOS[key];
+  const r=document.documentElement.style;
+  r.setProperty("--accent",A.accent); r.setProperty("--dark",A.dark); r.setProperty("--soft",A.soft);
+  $("simTitle").textContent=`${A.emoji} ${A.name}`;
+  $("simHint").textContent=A.hint;
+  $("nav").innerHTML=Object.entries(ALGOS).map(([k,v])=>
+    `<button data-go="${k}" class="${k===key?'on':''}">${v.emoji} ${v.name.replace(" 정렬","")}</button>`).join("");
+  $("recTitle").textContent=A.recTitle;
+  $("thead").innerHTML=`<tr>${A.cols.map(c=>`<th>${c}</th>`).join("")}</tr>`;
+  $("stats").style.gridTemplateColumns=`repeat(${A.stats.length},1fr)`;
+  $("stats").innerHTML=A.stats.map(([lab],k)=>
+    `<div class="stat"><div class="lab">${lab}</div><div class="val" id="stv${k}">0</div></div>`).join("");
+  $("finishRow").innerHTML=
+    `<button class="p1" data-act="again">↺ 다시 해보기</button>
+     <button data-act="home">🏠 메인으로</button>` +
+    Object.entries(ALGOS).filter(([k])=>k!==key).map(([k,v])=>
+      `<button data-go="${k}">${v.emoji} ${v.name}</button>`).join("");
+  $("menu").classList.remove("show"); $("sim").classList.add("show");
+  if(!deck.length) deck=makeRandom(5);
+  reset();
+  requestAnimationFrame(()=>{fitCards(); place(steps[idx]);});
+}
+function route(){
+  const h=location.hash.replace("#","");
+  if(ALGOS[h]) openSim(h); else showMenu();
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]");
+  if(go){ const k=go.dataset.go;
+    if(location.hash==="#"+k) openSim(k); else location.hash="#"+k;
+    return; }
+  const act=e.target.closest("[data-act]");
+  if(act){
+    if(act.dataset.act==="again"){ reset(); play(); }
+    if(act.dataset.act==="home"){ location.hash=""; showMenu(); }
+  }
+});
+$("bHome").onclick=()=>{ location.hash=""; showMenu(); };
+$("suits").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  [...$("suits").children].forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); suit=b.dataset.s;
+  buildBoard(); render(steps[idx]);
+});
+$("bApply").onclick=applyManual;
+$("manual").addEventListener("keydown",e=>{ if(e.key==="Enter"){e.preventDefault();applyManual();} });
+$("cnt").addEventListener("change",randomDeck);
+$("bNew").onclick=randomDeck;
+$("spd").addEventListener("input",()=>$("spdLab").textContent=speed()+"ms");
+$("bPlay").onclick=play; $("bPause").onclick=pause;
+$("bStep").onclick=()=>{pause();step();};
+$("bReset").onclick=reset;
+window.addEventListener("hashchange",route);
+window.addEventListener("resize",()=>{ if($("sim").classList.contains("show")){fitCards(); place(lastStep);} });
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT") return;
+  if(e.key==="Escape"){ location.hash=""; showMenu(); return; }
+  if(!$("sim").classList.contains("show")) return;
+  if(e.code==="Space"){e.preventDefault(); playing?pause():play();}
+  else if(e.key==="ArrowRight"){e.preventDefault(); pause(); step();}
+  else if(e.key==="r"||e.key==="R") reset();
+  else if(e.key==="n"||e.key==="N") randomDeck();
+});
+
+deck=makeRandom(5);
+$("manual").value=deck.map(rank).join(", ");
+route();
+</script>
+</body>
+</html>
