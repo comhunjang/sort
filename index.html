@@ -252,12 +252,12 @@
     </div>
     <div class="sep"></div>
     <div class="grp">
-      <label>숫자 직접 입력 (2~10)</label>
-      <input type="text" id="manual" placeholder="예: 5, 3, 9, 2, 7" title="2~10 사이의 숫자를 쉼표나 공백으로 구분해 입력">
+      <label>숫자 직접 입력 (1~10)</label>
+      <input type="text" id="manual" placeholder="예: 5, 3, 9, 1, 7" title="1~10 사이의 숫자를 쉼표나 공백으로 구분해 입력">
       <button class="btn btn-sm btn-new" id="bApply">적용</button>
     </div>
     <div class="grp"><label>무작위</label>
-      <input type="number" id="cnt" value="5" min="2" max="9">
+      <input type="number" id="cnt" value="5" min="2" max="10">
       <button class="btn btn-sm btn-new" id="bNew">🎴 뽑기</button>
     </div>
     <div class="sep"></div>
@@ -301,7 +301,7 @@
 /* =======================================================================
    공통
    ======================================================================= */
-const MINV=2, MAXV=10;                 // 문자 카드(A,J,Q,K) 제외 : 2~10 숫자만
+const MINV=1, MAXV=10;                 // 사용 가능한 카드 숫자 범위 (1~10)
 const rank=v=>String(v);
 const $=id=>document.getElementById(id);
 const BASE=n=>({hi:[],fixed:[],sortedTo:0,hole:-1,keyId:null,pivot:-1,L:-1,R:-1,
@@ -317,7 +317,7 @@ const ALGOS={
 
 /* ---------------------------- 버블 정렬 ---------------------------- */
 bubble:{
-  emoji:"🫧", name:"버블 정렬", hint:"인접한 두 장을 비교 → 큰 수가 뒤로",
+  emoji:"🫧", name:"버블 정렬", hint:"인접한 두 장 비교 → 큰 수를 뒤로 보내기",
   accent:"#3b82f6", dark:"#1d4ed8", soft:"#eff6ff",
   stats:[["비교","cmp"],["교환","sec"],["단계","step"]],
   cols:["진행 단계","배열 데이터 상태","비교<br>(누적)","교환<br>(누적)"], recTitle:"📊 회전별 진행 기록",
@@ -359,7 +359,7 @@ bubble:{
 
 /* ---------------------------- 삽입 정렬 ---------------------------- */
 insertion:{
-  emoji:"📥", name:"삽입 정렬", hint:"카드를 뽑아 알맞은 자리에 끼워 넣기",
+  emoji:"📥", name:"삽입 정렬", hint:"두번째 값부터 시작 → 빈자리에 카드 넣기",
   accent:"#10b981", dark:"#047857", soft:"#ecfdf5",
   stats:[["비교","cmp"],["이동","sec"],["단계","step"]],
   cols:["진행 단계","배열 데이터 상태","비교<br>(누적)","이동<br>(누적)"], recTitle:"📊 단계별 진행 기록",
@@ -408,7 +408,7 @@ insertion:{
 
 /* ---------------------------- 퀵 정렬 ---------------------------- */
 quick:{
-  emoji:"⚡", name:"퀵 정렬", hint:"기준을 잡고 L·R이 교차할 때까지 가르기",
+  emoji:"⚡", name:"퀵 정렬", hint:"기준(pivot) 설정 → L,R값을 찾으면 교환 → L,R이 교차하면 기준(pivot)과 R값을 바꾸기",
   accent:"#8b5cf6", dark:"#6d28d9", soft:"#f5f3ff",
   stats:[["비교","cmp"],["교환","sec"],["분할","part"],["단계","step"]],
   cols:["분할","구간","기준","배열 데이터 상태","비교","교환"], recTitle:"📊 분할별 진행 기록",
@@ -511,7 +511,7 @@ function makeRandom(n){
   return d;
 }
 function randomDeck(){
-  const n=Math.min(9,Math.max(2,+$("cnt").value||5)); $("cnt").value=n;
+  const n=Math.min(10,Math.max(2,+$("cnt").value||5)); $("cnt").value=n;
   deck=makeRandom(n);
   $("manual").value=deck.map(rank).join(", ");
   showErr(""); reset();
@@ -526,7 +526,7 @@ function applyManual(){
     vals.push(v);
   }
   if(vals.length<2||vals.length>12){ showErr("카드는 2~12장으로 입력해 주세요"); return; }
-  deck=vals; $("cnt").value=Math.min(9,vals.length); showErr(""); reset();
+  deck=vals; $("cnt").value=Math.min(10,vals.length); showErr(""); reset();
 }
 function showErr(m){ $("err").textContent=m; $("manual").classList.toggle("bad",!!m); }
 
